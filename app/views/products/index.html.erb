@@ -1,10 +1,23 @@
 <h1>UnLicensed</h1>
 <p>Workwear-inspired clothing, made in Winnipeg.</p>
 
+<%# Filter links (rubric 2.4). The one you are on is shown in bold. %>
+<p class="filters">
+  Show:
+  <%= link_to "All", root_path, style: ("font-weight: bold;" if @filter.blank?) %> |
+  <%= link_to "On sale", root_path(filter: "on_sale"), style: ("font-weight: bold;" if @filter == "on_sale") %> |
+  <%= link_to "New (last 3 days)", root_path(filter: "new"), style: ("font-weight: bold;" if @filter == "new") %>
+</p>
+
+<%# Friendly message if the filter finds nothing. %>
+<% if @products.empty? %>
+  <p>No products match this filter.</p>
+<% end %>
+
 <div class="product-grid">
   <%# render @products uses the _product partial once for each product. %>
   <%= render @products %>
 </div>
 
-<%# Next / Previous page links (Kaminari, rubric 2.5). %>
+<%# Next / Previous page links (Kaminari, rubric 2.5). The filter stays when you change page. %>
 <%= paginate @products %>
