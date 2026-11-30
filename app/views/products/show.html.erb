@@ -1,4 +1,9 @@
-<%= link_to "← Back to all products", root_path %>
+<%# Breadcrumbs: Home > this product's category > this product (3 levels). %>
+<%= render "shared/breadcrumbs", crumbs: [
+  [ "Home", root_path ],
+  [ @product.category.name, category_path(@product.category) ],
+  [ @product.name, nil ]
+] %>
 
 <div class="product-detail">
   <% if @product.image.attached? %>

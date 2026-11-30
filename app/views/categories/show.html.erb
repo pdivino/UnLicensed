@@ -1,4 +1,8 @@
-<%= link_to "← Back to all products", root_path %>
+<%# Breadcrumbs: Home > this category (2 levels). %>
+<%= render "shared/breadcrumbs", crumbs: [
+  [ "Home", root_path ],
+  [ @category.name, nil ]
+] %>
 
 <h1><%= @category.name %></h1>
 
