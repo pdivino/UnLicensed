@@ -54,4 +54,102 @@ products.each do |p|
   end
 end
 
+# Rubric 1.6: at least 100 products across at least 4 categories.
+# I didn't want to type 100 products by hand, so I mix two lists:
+# a style word (Heavyweight, Prairie...) and a garment (Work Tee, Zip Hoodie...).
+# 4 style words x 6 garments x 5 categories = 120 products.
+# I'm not using random numbers, so I get the same products every time I seed.
+
+# My style words. Each one has a sentence that gets added to the description.
+style_words = {
+  "Heavyweight" => "Cut from thick, long-wearing fabric.",
+  "Prairie" => "Designed in Winnipeg for prairie weather.",
+  "Washed" => "Pre-washed for a soft, broken-in feel.",
+  "Rugged" => "Reinforced where work wears things out fastest."
+}
+
+# For each category: the garments I sell, a short description of each,
+# and the starting price for that category.
+catalogue = {
+  "Shirts" => {
+    base_price: 29,
+    garments: {
+      "Work Tee" => "A sturdy everyday tee for long shifts.",
+      "Pocket Tee" => "A relaxed tee with a handy chest pocket.",
+      "Henley" => "A buttoned-neck shirt that works on its own or layered.",
+      "Flannel Shirt" => "A warm brushed-cotton button-up shirt.",
+      "Long Sleeve Tee" => "A long sleeve tee for cool mornings.",
+      "Chambray Shirt" => "A light woven button-up shirt that breathes."
+    }
+  },
+  "Shorts" => {
+    base_price: 44,
+    garments: {
+      "Work Shorts" => "Tough shorts with deep pockets for the job site.",
+      "Cargo Shorts" => "Roomy shorts with side cargo pockets.",
+      "Utility Shorts" => "Shorts with a hammer loop and tool pocket.",
+      "Carpenter Shorts" => "Shorts with a reinforced front for heavy tools.",
+      "Jogger Shorts" => "Soft shorts with an elastic waist for easy movement.",
+      "Hiking Shorts" => "Quick-drying shorts for the trail."
+    }
+  },
+  "Hoodies" => {
+    base_price: 59,
+    garments: {
+      "Pullover Hoodie" => "A classic pullover with a kangaroo pocket.",
+      "Zip Hoodie" => "A full-zip hoodie that is easy to layer.",
+      "Fleece Hoodie" => "A fleece-lined hoodie for cold days.",
+      "Crewneck Sweatshirt" => "A cosy crewneck with a ribbed collar and cuffs.",
+      "Half-Zip Pullover" => "A half-zip pullover for a cleaner look.",
+      "Hooded Sweatshirt" => "A roomy hooded sweatshirt for everyday wear."
+    }
+  },
+  "Pants" => {
+    base_price: 69,
+    garments: {
+      "Work Pants" => "Straight-leg pants made for hard daily wear.",
+      "Carpenter Pants" => "Pants with a tool pocket and a hammer loop.",
+      "Cargo Pants" => "Pants with large cargo pockets on each leg.",
+      "Canvas Pants" => "Pants in tough canvas that softens with wear.",
+      "Hiking Pants" => "Stretch pants that move with you on the trail.",
+      "Utility Pants" => "Pants with extra pockets for tools and gear."
+    }
+  },
+  "Socks" => {
+    base_price: 14,
+    garments: {
+      "Crew Socks" => "Everyday crew socks with a cushioned footbed.",
+      "Wool Socks" => "Warm wool-blend socks that wick away moisture.",
+      "Boot Socks" => "Tall socks that fit comfortably inside work boots.",
+      "Ankle Socks" => "Low-cut socks for sneakers and shorts.",
+      "Thermal Socks" => "Extra-warm socks for cold shifts outdoors.",
+      "Cushioned Socks" => "Thick, padded socks for long days on your feet."
+    }
+  }
+}
+
+# Counts the products as I make them, so I can change the price and stock a little.
+count = 0
+
+# Go through every category, every garment in it, and every style word,
+# and make one product for each combination.
+catalogue.each do |category_name, details|
+  details[:garments].each do |garment, garment_description|
+    style_words.each do |style, style_description|
+      count += 1
+
+      # If a product with this name already exists, it gets skipped (no duplicates).
+      Product.find_or_create_by!(name: "#{style} #{garment}") do |product|
+        product.category = categories[category_name]
+        product.description = "#{garment_description} #{style_description}"
+        # The price goes up in steps of $5 (like 29.99, 34.99, 39.99).
+        product.price = details[:base_price] + (count % 5) * 5 + 0.99
+        product.stock_quantity = 10 + (count * 7) % 40
+        # Every 9th product is on sale, so my "On sale" filter has something to show.
+        product.on_sale = (count % 9).zero?
+      end
+    end
+  end
+end
+
 puts "Seeded #{Category.count} categories and #{Product.count} products."
