@@ -1,0 +1,12 @@
+<%# Breadcrumbs (rubric 4.1.3): shows where I am, like Home > Hoodies > Zip Hoodie. %>
+<%# "crumbs" is a list of [name, link]. The last one has no link because it's the page I'm on. %>
+<%# I build it from the page's own data (the product's category), not from cookies or session. %>
+<nav class="breadcrumbs" aria-label="Breadcrumb" style="margin: 12px 0;">
+  <% crumbs.each do |name, path| %>
+    <% if path %>
+      <%= link_to name, path %> &gt;
+    <% else %>
+      <strong><%= name %></strong>
+    <% end %>
+  <% end %>
+</nav>
