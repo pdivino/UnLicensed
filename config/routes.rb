@@ -1,11 +1,19 @@
 Rails.application.routes.draw do
+  # Admin login and the admin dashboard.
   devise_for :admin_users, ActiveAdmin::Devise.config
   ActiveAdmin.routes(self)
+
+  # Customer accounts (rubric 3.1.4): sign up, log in, log out, forgot password.
+  devise_for :users
+
+  # My account page, where a customer saves their address and province (rubric 3.1.5).
+  resource :account, only: [ :show, :edit, :update ]
 
   root "products#index"
 
   get "search", to: "products#search", as: :search
 
+  # Cart (kept in the session).
   get "cart", to: "carts#show", as: :cart
   post "cart/add/:id", to: "carts#add", as: :add_to_cart
   patch "cart/update/:id", to: "carts#update", as: :update_cart_item
