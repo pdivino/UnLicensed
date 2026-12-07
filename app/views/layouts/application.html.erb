@@ -25,6 +25,11 @@
       <p class="flash-notice"><%= notice %></p>
     <% end %>
 
+    <%# Alert messages, e.g. "Your cart is empty." or a login error. %>
+    <% if alert %>
+      <p class="flash-notice"><%= alert %></p>
+    <% end %>
+
     <main>
       <%= yield %>
     </main>

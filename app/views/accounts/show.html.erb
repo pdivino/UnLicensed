@@ -1,0 +1,21 @@
+<%# My account page: shows my saved details and links to change them. %>
+<h1>My account</h1>
+
+<p>Logged in as <strong><%= @user.email %></strong></p>
+
+<h2>My saved address</h2>
+<% if @user.address.present? %>
+  <p>
+    <%= @user.name %><br>
+    <%= @user.address %><br>
+    <%= @user.city %>, <%= @user.province&.name %> <%= @user.postal_code %>
+  </p>
+<% else %>
+  <%# Nothing saved yet, so I show a message instead of an empty box. %>
+  <p>You haven't saved an address yet.</p>
+<% end %>
+
+<p><%= link_to "Add or change my address", edit_account_path, class: "add-button" %></p>
+
+<%# Log out is a button (not a link) because Devise logs out with a DELETE request. %>
+<%= button_to "Log out", destroy_user_session_path, method: :delete %>
