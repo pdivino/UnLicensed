@@ -1,0 +1,43 @@
+<%# The form where I add or change my address and province (rubric 3.1.5). %>
+<h1>My address</h1>
+
+<%# If something is wrong (like a bad postal code), the messages show up here. %>
+<% if @user.errors.any? %>
+  <div class="form-errors">
+    <p>Please fix the following:</p>
+    <ul>
+      <% @user.errors.full_messages.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
+<%= form_with model: @user, url: account_path, method: :patch do |form| %>
+  <p>
+    <%= form.label :name, "Full name" %><br>
+    <%= form.text_field :name %>
+  </p>
+  <p>
+    <%= form.label :address, "Street address" %><br>
+    <%= form.text_field :address %>
+  </p>
+  <p>
+    <%= form.label :city %><br>
+    <%= form.text_field :city %>
+  </p>
+  <p>
+    <%= form.label :postal_code, "Postal code" %><br>
+    <%= form.text_field :postal_code %>
+  </p>
+  <p>
+    <%= form.label :province_id, "Province" %><br>
+    <%# The dropdown is filled from the provinces table. %>
+    <%= form.collection_select :province_id, @provinces, :id, :name,
+                               { prompt: "Choose a province" } %>
+  </p>
+
+  <%= form.submit "Save address" %>
+<% end %>
+
+<p><%= link_to "Cancel", account_path %></p>
