@@ -3,16 +3,28 @@ class OrdersController < ApplicationController
   before_action :require_items, only: [ :new, :create ]
 
   # Shows the address form.
+  # If I'm logged in, my saved address is filled in for me (rubric 3.1.4).
   def new
     @customer = Customer.new
+    if user_signed_in?
+      @customer.name = current_user.name
+      @customer.email = current_user.email
+      @customer.address = current_user.address
+      @customer.city = current_user.city
+      @customer.postal_code = current_user.postal_code
+      @customer.province_id = current_user.province_id
+    end
     @provinces = Province.order(:name)
   end
 
   # Saves the customer and the order, then shows the invoice.
   def create
     @customer = Customer.new(customer_params)
+    # current_user is nil for guests, so guests can still order without an account.
+    @customer.user = current_user
     @provinces = Province.order(:name)
 
+    # transaction = the customer and the order are saved together, or not at all.
     ActiveRecord::Base.transaction do
       @customer.save!
       @order = build_order(@customer)
@@ -30,14 +42,18 @@ class OrdersController < ApplicationController
   def show
     @order = Order.includes(order_items: :product).find_by(id: params[:id])
 
-    # Only the person who just placed the order can see its invoice.
-    if @order.nil? || session[:last_order_id] != @order.id
-      redirect_to root_path, alert: "Invoice not found."
-    end
+    # Only the person who just placed the order, or the logged-in owner of the
+    # order, can see the invoice. This stops people guessing /orders/5.
+    allowed = @order.present? &&
+              (session[:last_order_id] == @order.id ||
+               (user_signed_in? && @order.customer.user_id == current_user.id))
+
+    redirect_to root_path, alert: "Invoice not found." unless allowed
   end
 
   private
 
+  # Only these form fields are allowed (strong parameters).
   def customer_params
     params.require(:customer).permit(:name, :email, :address, :city, :postal_code, :province_id)
   end
@@ -54,7 +70,8 @@ class OrdersController < ApplicationController
     redirect_to cart_path, alert: "Your cart is empty." if @items.empty?
   end
 
-  # Builds the order with its items, copying prices and tax rates.
+  # Builds the order with its items. I copy the province's tax rates and each
+  # product's price onto the order, so later changes can't touch old orders (rubric 3.3.2).
   def build_order(customer)
     province = customer.province
     gst = (@subtotal * province.gst).round(2)

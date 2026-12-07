@@ -12,6 +12,13 @@ class User < ApplicationRecord
   # so people can sign up first and add their address later.
   belongs_to :province, optional: true
 
+  # The customer records made when I check out while logged in.
+  # nullify = if my account is deleted, the old orders stay (just without a user).
+  has_many :customers, dependent: :nullify
+
+  # All my past orders, found through my customer records.
+  has_many :orders, through: :customers
+
   # The address fields are optional, but if they're filled in they
   # have to be a sensible length and format (rubric 4.2.1).
   validates :name, length: { maximum: 100 }

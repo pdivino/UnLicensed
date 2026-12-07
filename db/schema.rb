@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_07_175648) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_07_181538) do
   create_table "active_admin_comments", force: :cascade do |t|
     t.string "namespace"
     t.text "body"
@@ -80,7 +80,9 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_07_175648) do
     t.integer "province_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "user_id"
     t.index ["province_id"], name: "index_customers_on_province_id"
+    t.index ["user_id"], name: "index_customers_on_user_id"
   end
 
   create_table "order_items", force: :cascade do |t|
@@ -154,6 +156,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_07_175648) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "customers", "provinces"
+  add_foreign_key "customers", "users"
   add_foreign_key "order_items", "orders"
   add_foreign_key "order_items", "products"
   add_foreign_key "orders", "customers"
