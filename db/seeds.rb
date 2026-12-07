@@ -4,12 +4,19 @@
 # so running this twice won't make duplicates.
 
 # Starter admin account (created by ActiveAdmin's installer).
-if Rails.env.development?
+# It's made in development, or in the Docker container when I start it with SEED_ADMIN=true.
+# In the container I can set my own password with ADMIN_PASSWORD (rubric 5.7).
+if Rails.env.development? || ENV["SEED_ADMIN"] == "true"
   AdminUser.find_or_create_by!(email: "admin@example.com") do |admin|
-    admin.password = "password"
-    admin.password_confirmation = "password"
+    admin.password = ENV.fetch("ADMIN_PASSWORD", "password")
+    admin.password_confirmation = ENV.fetch("ADMIN_PASSWORD", "password")
   end
 end
+
+# The 13 provinces and territories with their tax rates (needed for checkout).
+# They live in their own file, so I load it from here. That way the container
+# gets the provinces when it seeds.
+load Rails.root.join("db", "province_seeds.rb")
 
 # The five UnLicensed clothing categories.
 categories = {}
@@ -152,4 +159,28 @@ catalogue.each do |category_name, details|
   end
 end
 
-puts "Seeded #{Category.count} categories and #{Product.count} products."
+# Product images (rubric 5.7: the container needs products WITH images).
+# I keep one placeholder picture per category in db/seed_images/.
+image_files = {
+  "Shirts" => "shirts.png",
+  "Shorts" => "shorts.png",
+  "Hoodies" => "hoodies.png",
+  "Pants" => "pants.png",
+  "Socks" => "socks.png"
+}
+
+Product.includes(:category).find_each do |product|
+  # If a product already has a picture (like one I uploaded myself), I leave it alone.
+  next if product.image.attached?
+
+  file_name = image_files[product.category.name]
+  path = Rails.root.join("db", "seed_images", file_name.to_s)
+  next unless file_name && File.exist?(path)
+
+  File.open(path) do |file|
+    product.image.attach(io: file, filename: file_name, content_type: "image/png")
+  end
+end
+
+puts "Seeded #{Category.count} categories, #{Product.count} products and #{Province.count} provinces."
+puts "Products with an image: #{Product.joins(:image_attachment).count}"
