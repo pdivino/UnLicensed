@@ -29,4 +29,8 @@ test:
 # ensure the database is located in a persisted volume.
 production:
   <<: *default
-  # database: path/to/persistent/storage/production.sqlite3
+  # The container crashed because this line was commented out and Rails had no database file.
+  # I put the database in the storage folder, because that's the folder I attach
+  # the Docker volume to (-v unlicensed_storage:/rails/storage). That way my data
+  # survives when the container stops.
+  database: storage/production.sqlite3
