@@ -25,7 +25,9 @@
   </div>
 <% end %>
 
-<%= form_with model: @customer, url: orders_path do |form| %>
+<%# I turned Turbo off for this form (turbo: false). After the order is saved, I send
+    the customer to Stripe's website, and Turbo can't follow a redirect to another site. %>
+<%= form_with model: @customer, url: orders_path, data: { turbo: false } do |form| %>
   <p>
     <%= form.label :name, "Full name" %><br>
     <%= form.text_field :name %>
