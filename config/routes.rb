@@ -24,6 +24,9 @@ Rails.application.routes.draw do
   post "orders", to: "orders#create", as: :orders
   get "orders/:id", to: "orders#show", as: :order
 
+  # Stripe sends the customer back here after they pay (rubric 3.3.1).
+  get "orders/:id/paid", to: "orders#paid", as: :paid_order
+
   resources :products, only: [ :index, :show ]
   resources :categories, only: [ :show ]
 
