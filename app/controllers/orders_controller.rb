@@ -17,7 +17,7 @@ class OrdersController < ApplicationController
     @provinces = Province.order(:name)
   end
 
-  # Saves the customer and the order, then shows the invoice.
+  # Saves the customer and the order, then sends the customer to Stripe to pay.
   def create
     @customer = Customer.new(customer_params)
     # current_user is nil for guests, so guests can still order without an account.
@@ -33,9 +33,40 @@ class OrdersController < ApplicationController
 
     session[:cart] = {}
     session[:last_order_id] = @order.id
-    redirect_to order_path(@order), notice: "Thank you! Your order was placed."
+
+    # The order is saved as "new" first. Then I send the customer to Stripe's
+    # payment page. If Stripe can't start, they land on the invoice instead.
+    payment_url = start_stripe_payment(@order)
+    if payment_url
+      redirect_to payment_url, allow_other_host: true
+    else
+      redirect_to order_path(@order), alert: "Your order was saved, but the payment page could not start."
+    end
   rescue ActiveRecord::RecordInvalid
     render :new, status: :unprocessable_entity
+  end
+
+  # Stripe sends the customer back here after they pay (rubric 3.3.1).
+  # I don't just trust the web address. I ask Stripe if this payment really went
+  # through, and only then change the order to "paid".
+  def paid
+    @order = Order.find_by(id: params[:id])
+
+    unless can_view?(@order)
+      redirect_to root_path, alert: "Invoice not found." and return
+    end
+
+    stripe_session = Stripe::Checkout::Session.retrieve(params[:session_id].to_s)
+    same_order = stripe_session.metadata["order_id"].to_s == @order.id.to_s
+
+    if stripe_session.payment_status == "paid" && same_order
+      @order.update!(status: "paid")
+      redirect_to order_path(@order), notice: "Payment received. Thank you!"
+    else
+      redirect_to order_path(@order), alert: "The payment was not completed."
+    end
+  rescue Stripe::StripeError
+    redirect_to order_path(@order), alert: "I could not confirm the payment with Stripe."
   end
 
   # The invoice page.
@@ -44,14 +75,17 @@ class OrdersController < ApplicationController
 
     # Only the person who just placed the order, or the logged-in owner of the
     # order, can see the invoice. This stops people guessing /orders/5.
-    allowed = @order.present? &&
-              (session[:last_order_id] == @order.id ||
-               (user_signed_in? && @order.customer.user_id == current_user.id))
-
-    redirect_to root_path, alert: "Invoice not found." unless allowed
+    redirect_to root_path, alert: "Invoice not found." unless can_view?(@order)
   end
 
   private
+
+  # True if this is the person who just placed the order, or the logged-in owner.
+  def can_view?(order)
+    order.present? &&
+      (session[:last_order_id] == order.id ||
+       (user_signed_in? && order.customer.user_id == current_user.id))
+  end
 
   # Only these form fields are allowed (strong parameters).
   def customer_params
@@ -91,5 +125,47 @@ class OrdersController < ApplicationController
       )
     end
     order
+  end
+
+  # Creates the Stripe payment page for this order and returns its web address.
+  # Stripe wants prices in cents, so I multiply by 100. The taxes are sent as
+  # their own lines, so the total on Stripe matches my invoice.
+  # Returns nil if Stripe can't be reached.
+  def start_stripe_payment(order)
+    line_items = order.order_items.map do |item|
+      stripe_line(item.product.name, item.unit_price, item.quantity)
+    end
+
+    # Only the taxes that apply to this province (amount above 0) are added.
+    { "GST" => order.gst_amount, "PST" => order.pst_amount, "HST" => order.hst_amount }.each do |label, amount|
+      line_items << stripe_line(label, amount, 1) if amount > 0
+    end
+
+    stripe_session = Stripe::Checkout::Session.create(
+      mode: "payment",
+      line_items: line_items,
+      customer_email: order.customer.email,
+      # Stripe fills in {CHECKOUT_SESSION_ID} by itself when it sends them back.
+      success_url: "#{paid_order_url(order)}?session_id={CHECKOUT_SESSION_ID}",
+      cancel_url: order_url(order),
+      # I save the order number on the payment, so I can check it when they return.
+      metadata: { order_id: order.id }
+    )
+    stripe_session.url
+  rescue Stripe::StripeError => e
+    Rails.logger.error("Stripe could not start the payment: #{e.message}")
+    nil
+  end
+
+  # One line on the Stripe payment page (name, price in cents, quantity).
+  def stripe_line(name, price, quantity)
+    {
+      quantity: quantity,
+      price_data: {
+        currency: "cad",
+        unit_amount: (price * 100).round,
+        product_data: { name: name }
+      }
+    }
   end
 end

@@ -64,3 +64,4 @@ gem "devise"
 gem "sassc-rails"
 # Splits product lists into pages with Next/Previous links (rubric 2.5).
 gem "kaminari"
+gem "stripe", "~> 21.1"
