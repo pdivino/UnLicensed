@@ -1,6 +1,10 @@
 ActiveAdmin.register Order do
-  # Orders are created by customers at checkout, so the admin can only look at them.
-  actions :index, :show
+  # Orders are created by customers at checkout, so the admin can look at them and
+  # change their status, but can't create or delete them (rubric 3.2.2).
+  actions :index, :show, :edit, :update
+
+  # The only thing the admin is allowed to change on an order is its status.
+  permit_params :status
 
   # Filters on the right side of the orders list.
   filter :status, as: :select, collection: Order::STATUSES
@@ -42,6 +46,15 @@ ActiveAdmin.register Order do
     column :created_at
 
     actions
+  end
+
+  # The edit page only has the status dropdown (new, paid, shipped).
+  # I do this by hand so the admin can't edit the customer or the prices.
+  form do |f|
+    f.inputs "Change order status" do
+      f.input :status, as: :select, collection: Order::STATUSES, include_blank: false
+    end
+    f.actions
   end
 
   # The page for one order, with the full invoice details.
